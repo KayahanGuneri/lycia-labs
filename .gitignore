@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+# local env
+.env
+.env.local
+
+# IDE
+.idea/
+
+# old/backup
+app__old/
