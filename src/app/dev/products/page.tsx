@@ -3,6 +3,11 @@
 import React from 'react';
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
 
+
+/**
+ * Local product shape used only for development/debug purposes.
+ * Mirrors the products table schema.
+ */
 type Product = {
     id: string;
     slug: string;
@@ -16,21 +21,31 @@ type Product = {
 };
 
 export default function DevProductsPage() {
+    // Raw rows fetched from the database
     const [rows, setRows] = React.useState<Product[]>([]);
+
+    // Error state for failed fetches
     const [error, setError] = React.useState<string | null>(null);
 
     React.useEffect(() => {
+        // Fetch products once on mount
         const run = async () => {
             try {
+                // Create Supabase client scoped to the browser
                 const supabase = createSupabaseBrowserClient();
+
+                // Fetch all products ordered by creation date
                 const { data, error } = await supabase
                     .from('products')
                     .select('*')
                     .order('created_at', { ascending: false });
 
                 if (error) throw error;
+
+                // Store raw rows for inspection
                 setRows((data ?? []) as Product[]);
             } catch (e) {
+                // Normalize unknown errors into a readable string
                 setError(e instanceof Error ? e.message : String(e));
             }
         };

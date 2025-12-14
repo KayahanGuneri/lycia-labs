@@ -10,6 +10,11 @@ import { AddToCartButton, type AddToCartProduct } from "@/components/product/Add
 
 import type { Product } from "@/types/product";
 
+
+/**
+ * Maps a database product model to the cart-friendly shape.
+ * Keeps cart logic decoupled from backend/domain details.
+ */
 function dbToAddToCartProduct(p: Product): AddToCartProduct {
     return {
         productId: p.id,
@@ -21,13 +26,17 @@ function dbToAddToCartProduct(p: Product): AddToCartProduct {
 }
 
 export default function ProductDetailPage({ params }: { params: { slug: string } }) {
+    // Loaded product data
     const [product, setProduct] = useState<Product | null>(null);
+
+    // Loading and error states
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
 
     useEffect(() => {
         let mounted = true;
 
+        // Fetch product details by slug
         async function load() {
             try {
                 setLoading(true);
@@ -44,16 +53,20 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
         }
 
         load();
+
+        // Guard against state updates after unmount
         return () => {
             mounted = false;
         };
     }, [params.slug]);
 
+    // Prepare cart model only when product is available
     const cartModel = useMemo(
         () => (product ? dbToAddToCartProduct(product) : null),
         [product]
     );
 
+    // Loading state UI
     if (loading) {
         return (
             <section className="py-10">
@@ -66,6 +79,7 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
         );
     }
 
+    // Error state UI
     if (loadError) {
         return (
             <section className="py-10">
@@ -85,6 +99,7 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
         );
     }
 
+    // Not-found state (no error, but no product)
     if (!product) {
         return (
             <section className="py-10">

@@ -1,11 +1,16 @@
-// src/data/products.ts
 "use client";
 
 import { supabase } from "@/lib/supabaseClient";
 import type { DbProduct, Product, ProductInput } from "@/types/product";
 
+// Generic "thenable" type so this utility can wrap Supabase query promises cleanly
 type Thenable<T> = PromiseLike<T>;
 
+
+/**
+ * Wraps any promise-like operation with a timeout.
+ * Useful for surfacing network / key / URL issues quickly in the UI.
+ */
 function withTimeout<T>(thenable: Thenable<T>, ms: number, label: string): Promise<T> {
     return new Promise<T>((resolve, reject) => {
         const id = setTimeout(() => {
@@ -27,12 +32,22 @@ function withTimeout<T>(thenable: Thenable<T>, ms: number, label: string): Promi
     });
 }
 
+
+/**
+ * Enforces that product images are served from internal paths only.
+ * This prevents external URLs from being stored/used accidentally.
+ */
 function assertInternalImagePath(src: string): void {
     if (!src.startsWith("/")) {
         throw new Error(`Invalid imageSrc: must be an internal path starting with "/". Got: ${src}`);
     }
 }
 
+
+/**
+ * Converts a raw database row into the UI/domain Product model.
+ * Includes basic data integrity checks (image path, required fields).
+ */
 function dbToProduct(p: DbProduct): Product {
     const imageSrc = (p.image_urls?.[0] ?? "").trim();
     if (!imageSrc) {
@@ -54,6 +69,11 @@ function dbToProduct(p: DbProduct): Product {
     };
 }
 
+
+/**
+ * Validates and maps an incoming ProductInput into a DB payload.
+ * Keeps field normalization (trim/number coercion) in one place.
+ */
 function inputToDb(
     input: ProductInput
 ): Pick<
@@ -65,12 +85,16 @@ function inputToDb(
     const description = input.description.trim();
     const category = input.category.trim();
 
+    // Required fields
     if (!slug) throw new Error("ProductInput.slug is required.");
     if (!name) throw new Error("ProductInput.name is required.");
     if (!description) throw new Error("ProductInput.description is required.");
     if (!category) throw new Error("ProductInput.category is required.");
+
+    // Price must be a finite number (prevents NaN/Infinity)
     if (!Number.isFinite(input.priceEUR)) throw new Error("ProductInput.priceEUR must be a finite number.");
 
+    // Image must be an internal path (no external URLs)
     const imageSrc = input.imageSrc.trim();
     if (!imageSrc) throw new Error("ProductInput.imageSrc is required.");
     assertInternalImagePath(imageSrc);
@@ -86,11 +110,16 @@ function inputToDb(
     };
 }
 
+/**
+ * Lists products from Supabase, optionally filtered by category.
+ */
 export async function listProducts(params?: { category?: string }): Promise<Product[]> {
     const category = params?.category?.trim();
 
+    // Base query: newest first
     let q = supabase.from("products").select("*").order("created_at", { ascending: false });
 
+    // Optional category filter (treat "all" as no filter)
     if (category && category.toLowerCase() !== "all") {
         q = q.eq("category", category);
     }
@@ -100,6 +129,11 @@ export async function listProducts(params?: { category?: string }): Promise<Prod
 
     return ((data ?? []) as DbProduct[]).map(dbToProduct);
 }
+
+/**
+ * Collects unique category names from products.
+ * Returned list is sorted for stable UI presentation.
+ */
 
 export async function listCategories(): Promise<string[]> {
     const q = supabase.from("products").select("category");
@@ -116,6 +150,11 @@ export async function listCategories(): Promise<string[]> {
     return Array.from(categories).sort((a, b) => a.localeCompare(b));
 }
 
+/**
+ * Fetches a single product by slug.
+ * Returns null when no row exists.
+ */
+
 export async function getProductBySlug(slug: string): Promise<Product | null> {
     const s = slug.trim();
     if (!s) throw new Error("getProductBySlug: slug is required.");
@@ -129,6 +168,9 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     return dbToProduct(data as DbProduct);
 }
 
+/**
+ * Lists featured products with a defensive limit.
+ */
 export async function getFeaturedProducts(limit = 6): Promise<Product[]> {
     const safeLimit = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 6;
 
@@ -145,6 +187,9 @@ export async function getFeaturedProducts(limit = 6): Promise<Product[]> {
     return ((data ?? []) as DbProduct[]).map(dbToProduct);
 }
 
+/**
+ * Admin helper: creates a new product row and returns the created product.
+ */
 export async function adminCreateProduct(input: ProductInput): Promise<Product> {
     const payload = inputToDb(input);
 
@@ -155,6 +200,10 @@ export async function adminCreateProduct(input: ProductInput): Promise<Product> 
 
     return dbToProduct(data as DbProduct);
 }
+
+/**
+ * Admin helper: updates an existing product row and returns the updated product.
+ */
 
 export async function adminUpdateProduct(id: string, input: ProductInput): Promise<Product> {
     const productId = id.trim();
@@ -170,6 +219,9 @@ export async function adminUpdateProduct(id: string, input: ProductInput): Promi
     return dbToProduct(data as DbProduct);
 }
 
+/**
+ * Admin helper: deletes a product row by id.
+ */
 export async function adminDeleteProduct(id: string): Promise<void> {
     const productId = id.trim();
     if (!productId) throw new Error("adminDeleteProduct: id is required.");

@@ -10,22 +10,27 @@ import { Button } from "@/components/ui/Button";
 import { useCartStore } from "@/store/cartStore";
 
 export default function CartPage() {
-    // Prevent hydration mismatch (persisted state is client-only)
+
+    // Avoid hydration mismatch when reading persisted client state
     const [mounted, setMounted] = useState(false);
     useEffect(() => setMounted(true), []);
 
+    // Select cart state and actions from the store
     const items = useCartStore((s) => s.items);
     const removeItem = useCartStore((s) => s.removeItem);
     const updateQty = useCartStore((s) => s.updateQty);
     const clearCart = useCartStore((s) => s.clearCart);
     const totalPrice = useCartStore((s) => s.totalPrice);
 
+    // Convenience flag for UI states
     const hasItems = items.length > 0;
 
+    // Derive total from store helper (memoized to avoid recalculating on every render)
     const computedTotal = useMemo(() => {
         return totalPrice();
     }, [items, totalPrice]);
 
+    // Render a lightweight placeholder until the component is mounted on the client
     if (!mounted) {
         return (
             <div className="py-10">
@@ -39,6 +44,7 @@ export default function CartPage() {
     }
 
     return (
+        // Page wrapper with vertical spacing
         <div className="py-10">
             <Container>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

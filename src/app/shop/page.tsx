@@ -1,4 +1,3 @@
-// app/shop/page.tsx
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -10,20 +9,34 @@ import { ProductCard, type ProductCardModel } from "@/components/shop/ProductCar
 import { listProducts, listCategories } from "@/data/products";
 import type { Product } from "@/types/product";
 
+
+/**
+ * Shop-ready model used by the UI.
+ * Extends the product card model with a normalized category key.
+ */
 type ShopProduct = ProductCardModel & {
     category: string; // normalized key
 };
 
+/**
+ * Normalizes category strings for consistent comparisons.
+ */
 function normalizeCategoryKey(raw: string) {
     return raw.trim().toLowerCase();
 }
 
+/**
+ * Converts a raw category value into a user-friendly label.
+ */
 function toCategoryLabel(raw: string) {
     const s = raw.trim();
     if (!s) return "Other";
     return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 }
 
+/**
+ * Maps a domain Product into the UI model used by the shop grid.
+ */
 function productToShopModel(p: Product): ShopProduct {
     return {
         slug: p.slug,
@@ -38,7 +51,10 @@ function productToShopModel(p: Product): ShopProduct {
 }
 
 export default function ShopPage() {
+    // Selected filter value ("all" means no filtering)
     const [selectedCategory, setSelectedCategory] = useState<string>("all");
+
+    // Loading, data, and error state
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [products, setProducts] = useState<ShopProduct[]>([]);
     const [categories, setCategories] = useState<string[]>([]);
@@ -47,6 +63,7 @@ export default function ShopPage() {
     useEffect(() => {
         let mounted = true;
 
+        // Load categories and products in parallel
         async function load() {
             setIsLoading(true);
             setError(null);
@@ -66,11 +83,14 @@ export default function ShopPage() {
         }
 
         load();
+
+        // Guard against state updates after unmount
         return () => {
             mounted = false;
         };
     }, []);
 
+    // Build category filter options from dynamic categories
     const categoryOptions: CategoryOption[] = useMemo(() => {
         const dynamic = categories
             .map((c) => ({ value: normalizeCategoryKey(c), label: toCategoryLabel(c) }))
@@ -79,6 +99,7 @@ export default function ShopPage() {
         return [{ value: "all", label: "All" }, ...dynamic];
     }, [categories]);
 
+    // Filter products by selected category
     const filtered = useMemo(() => {
         if (selectedCategory === "all") return products;
         return products.filter((p) => p.category === selectedCategory);

@@ -10,17 +10,23 @@ import { Input } from "@/components/ui/Input";
 import { supabase } from "@/lib/supabaseClient";
 
 export default function AdminLoginPage() {
+    // Next.js router for client-side navigation
     const router = useRouter();
 
+    // Form state (admin email is prefilled for convenience)
     const [email, setEmail] = useState("admin@lycia.com");
     const [password, setPassword] = useState("");
+
+    // UI loading state
     const [loading, setLoading] = useState(false);
 
     async function onSubmit(e: React.FormEvent) {
+        // Prevent default form submission
         e.preventDefault();
         setLoading(true);
 
         try {
+            // Attempt to sign in with email and password
             const { error } = await supabase.auth.signInWithPassword({
                 email: email.trim(),
                 password,
@@ -28,15 +34,19 @@ export default function AdminLoginPage() {
 
             if (error) throw error;
 
+            // Redirect to admin dashboard on successful login
             router.replace("/admin");
         } catch (err: any) {
+            // Basic error handling fallback
             alert(err?.message ?? "Login failed");
         } finally {
+            // Always reset loading state
             setLoading(false);
         }
     }
 
     return (
+        // Page wrapper with vertical spacing
         <div className="py-10">
             <Container>
                 <div>

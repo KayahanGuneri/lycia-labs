@@ -1,4 +1,3 @@
-// src/app/admin/page.tsx
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -11,12 +10,23 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
+
+/**
+ * Admin access state machine.
+ * Keeps auth, permission, and ready states explicit.
+ */
 type AdminState =
     | { status: "loading" }
     | { status: "signed_out" }
     | { status: "forbidden"; email?: string }
     | { status: "ready"; email: string };
 
+
+/**
+ * Normalizes internal image paths.
+ * Accepts either "products/x.png" or "/products/x.png"
+ * and always returns a leading-slash path.
+ */
 function normalizeInternalImagePath(raw: string): string {
     const v = raw.trim();
     if (!v) return "";
@@ -25,6 +35,11 @@ function normalizeInternalImagePath(raw: string): string {
     return `/${v}`;
 }
 
+/**
+ * Validates that the image path points to an internal product image.
+ * External URLs and non-png assets are intentionally rejected.
+ */
+
 function isAllowedInternalImage(path: string): boolean {
     // Case constraint: do not use external images.
     // We enforce internal /products/*.png only.
@@ -32,13 +47,17 @@ function isAllowedInternalImage(path: string): boolean {
 }
 
 export default function AdminPage() {
+    // Router for redirects and navigation
     const router = useRouter();
 
+    // Admin/auth state
     const [admin, setAdmin] = useState<AdminState>({ status: "loading" });
+    // Product list state
     const [products, setProducts] = useState<DbProduct[]>([]);
+    // Currently edited product (null = create mode)
     const [editing, setEditing] = useState<DbProduct | null>(null);
 
-    // form
+    /* -------------------- FORM STATE -------------------- */
     const [name, setName] = useState("");
     const [slug, setSlug] = useState("");
     const [description, setDescription] = useState("");
@@ -46,21 +65,27 @@ export default function AdminPage() {
     const [category, setCategory] = useState("");
     const [isFeatured, setIsFeatured] = useState(false);
 
-    // NEW: image path
+    // Image path is stored explicitly instead of uploading files
     const [imagePath, setImagePath] = useState<string>("/products/serum.png");
 
     /* -------------------- AUTH -------------------- */
 
+    /**
+     * Resolves current user and checks admin access
+     * against the admin_users table.
+     */
     async function bootstrapAdmin() {
         const { data } = await supabase.auth.getUser();
         const user = data.user;
 
+        // User is not authenticated
         if (!user?.email) {
             setAdmin({ status: "signed_out" });
             router.replace("/account/sign-in");
             return;
         }
 
+        // Check admin whitelist
         const { data: adminRow, error } = await supabase
             .from("admin_users")
             .select("email")
@@ -72,15 +97,21 @@ export default function AdminPage() {
             return;
         }
 
+        // User is authenticated and authorized
         setAdmin({ status: "ready", email: user.email });
         await refreshProducts();
     }
 
+    // Run auth bootstrap once on mount
     useEffect(() => {
         bootstrapAdmin();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    /**
+     * Signs out the current admin user
+     * and redirects to sign-in.
+     */
     async function signOut() {
         await supabase.auth.signOut();
         router.replace("/account/sign-in");
@@ -88,6 +119,10 @@ export default function AdminPage() {
 
     /* -------------------- PRODUCTS -------------------- */
 
+
+    /**
+     * Fetches all products ordered by creation date.
+     */
     async function refreshProducts() {
         const { data, error } = await supabase
             .from("products")
@@ -97,6 +132,11 @@ export default function AdminPage() {
         if (error) throw error;
         setProducts((data ?? []) as DbProduct[]);
     }
+
+    /**
+     * Populates the form with an existing product
+     * to enable edit mode.
+     */
 
     function fillForm(p: DbProduct) {
         setEditing(p);
@@ -111,6 +151,10 @@ export default function AdminPage() {
         setImagePath(first || "/products/serum.png");
     }
 
+    /**
+     * Resets form back to create mode.
+     */
+
     function resetForm() {
         setEditing(null);
         setName("");
@@ -122,16 +166,19 @@ export default function AdminPage() {
         setImagePath("/products/serum.png");
     }
 
+    // Normalized image path derived from raw input
     const normalizedImagePath = useMemo(
         () => normalizeInternalImagePath(imagePath),
         [imagePath]
     );
 
+    // Image validation result
     const imageOk = useMemo(
         () => isAllowedInternalImage(normalizedImagePath),
         [normalizedImagePath]
     );
 
+    // Overall form validity
     const canSubmit = useMemo(() => {
         return (
             name.trim().length > 0 &&
@@ -143,6 +190,9 @@ export default function AdminPage() {
         );
     }, [name, slug, description, price, category, imageOk]);
 
+    /**
+     * Creates or updates a product depending on edit state.
+     */
     async function saveProduct() {
         if (!canSubmit) return;
 
@@ -172,6 +222,9 @@ export default function AdminPage() {
         await refreshProducts();
     }
 
+    /**
+     * Deletes a product after confirmation.
+     */
     async function deleteProduct(id: string) {
         if (!confirm("Delete product?")) return;
         await supabase.from("products").delete().eq("id", id);
@@ -180,6 +233,7 @@ export default function AdminPage() {
 
     /* -------------------- UI -------------------- */
 
+    // Guard UI for non-ready admin states
     if (admin.status !== "ready") {
         return (
             <Container className="py-10">

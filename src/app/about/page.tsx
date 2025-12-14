@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 
 export default function AboutPage() {
     return (
+        // Top-level wrapper with vertical spacing
         <div className="py-10">
             <Container>
                 <p className="text-xs uppercase tracking-[0.22em] text-ink-500">About</p>

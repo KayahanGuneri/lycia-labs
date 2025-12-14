@@ -10,26 +10,32 @@ import { Input } from "@/components/ui/Input";
 import { supabase } from "@/lib/supabaseClient";
 
 export default function SignUpPage() {
+    // Next.js router for client-side redirects
     const router = useRouter();
 
+    // Form state
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+
+    // UI loading state
     const [loading, setLoading] = useState(false);
 
     async function onSubmit(e: React.FormEvent) {
+        // Prevent default form submission
         e.preventDefault();
         if (!email.trim() || !password) return;
 
         setLoading(true);
 
         try {
+            // Create a new user account via Supabase
             const { data, error } = await supabase.auth.signUp({
                 email: email.trim(),
                 password,
             });
             if (error) throw error;
 
-            // Email confirmation açık ise
+            // If email confirmation is enabled, session will be null
             if (!data.session) {
                 alert(
                     "Account created. Please check your email to confirm your account."
@@ -38,16 +44,19 @@ export default function SignUpPage() {
                 return;
             }
 
-            // Confirmation kapalıysa direkt login olur
+            // If confirmation is disabled, user is signed in immediately
             router.replace("/shop");
         } catch (err: any) {
+            // Basic error handling fallback
             alert(err?.message ?? "Sign up failed");
         } finally {
+            // Always reset loading state
             setLoading(false);
         }
     }
 
     return (
+        // Page wrapper with vertical spacing
         <div className="py-10">
             <Container>
                 <div className="flex items-end justify-between">

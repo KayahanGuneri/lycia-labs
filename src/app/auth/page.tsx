@@ -13,50 +13,67 @@ import { isAdminEmail } from "@/lib/auth";
 type Mode = "signin" | "signup";
 
 export default function AuthPage() {
+    // Router for client-side redirects
     const router = useRouter();
 
+    // Current auth mode (sign in or sign up)
     const [mode, setMode] = React.useState<Mode>("signin");
+    // Form state
     const [email, setEmail] = React.useState("");
     const [password, setPassword] = React.useState("");
+    // UI loading state
     const [loading, setLoading] = React.useState(false);
 
+    /**
+     * Handles post-login routing.
+     * Admin users are redirected to the admin dashboard,
+     * regular users go to the main site.
+     */
     async function handleAfterLogin(email: string) {
         const admin = await isAdminEmail(email);
         if (admin) router.replace("/admin");
-        else router.replace("/"); // istersen /account yaparız
+        else router.replace("/");
     }
 
     async function onSubmit(e: React.FormEvent) {
+        // Prevent default form submission
         e.preventDefault();
         setLoading(true);
 
         try {
             if (mode === "signin") {
+                // Sign in flow
                 const { error } = await supabase.auth.signInWithPassword({
                     email: email.trim(),
                     password,
                 });
                 if (error) throw error;
 
+                // Redirect based on resolved role
                 await handleAfterLogin(email.trim());
             } else {
+                // Sign up flow
                 const { error } = await supabase.auth.signUp({
                     email: email.trim(),
                     password,
                 });
                 if (error) throw error;
 
+                // Inform user and switch back to sign-in mode
                 alert("Account created. You can sign in now.");
                 setMode("signin");
             }
         } catch (err: any) {
+            // Basic error handling fallback
             alert(err?.message ?? "Auth failed");
         } finally {
+            // Always reset loading state
             setLoading(false);
         }
     }
 
     return (
+        // Page wrapper with vertical spacing
         <div className="py-10">
             <Container>
                 <div className="flex items-end justify-between gap-4">

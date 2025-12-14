@@ -1,3 +1,8 @@
+
+/**
+ * Raw product shape as stored in the database.
+ * Mirrors the Supabase `products` table schema.
+ */
 export type DbProduct = {
     id: string;
     slug: string;
@@ -10,6 +15,10 @@ export type DbProduct = {
     created_at: string;
 };
 
+/**
+ * Domain/UI-friendly product model.
+ * Used across the application after mapping from DbProduct.
+ */
 export type Product = {
     id: string;
     slug: string;
@@ -21,6 +30,10 @@ export type Product = {
     isFeatured: boolean;
 };
 
+/**
+ * Input model used for create/update operations.
+ * Represents validated data coming from admin forms.
+ */
 export type ProductInput = {
     slug: string;
     name: string;

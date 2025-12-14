@@ -1,4 +1,3 @@
-// app/layout.tsx
 import type { Metadata } from "next";
 import { Tenor_Sans, Montserrat } from "next/font/google";
 

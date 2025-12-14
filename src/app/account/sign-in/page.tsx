@@ -11,17 +11,26 @@ import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/providers/AuthProvider";
 
 export default function SignInPage() {
+    // Next.js router for client-side navigation
     const router = useRouter();
+
+    // Auth helper to resolve user role after login
     const { refreshRole } = useAuth();
 
+    // Form state
     const [email, setEmail] = React.useState("");
     const [password, setPassword] = React.useState("");
+
+    // UI state
     const [loading, setLoading] = React.useState(false);
     const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
+    // Basic form validation and loading guard
     const canSubmit = email.trim().length > 0 && password.length > 0 && !loading;
 
     async function onSubmit(e: React.FormEvent) {
+
+        // Prevent default form submit behavior
         e.preventDefault();
         if (!canSubmit) return;
 
@@ -31,26 +40,31 @@ export default function SignInPage() {
         try {
             const normalizedEmail = email.trim().toLowerCase();
 
+            // Authenticate user with email and password
             const { error } = await supabase.auth.signInWithPassword({
                 email: normalizedEmail,
                 password,
             });
             if (error) throw error;
 
-            // ✅ Race condition fix: state'e güvenme, email ile role resolve et
+            // Resolve role explicitly using email to avoid state race conditions
             const role = await refreshRole(normalizedEmail);
 
+            // Redirect user based on role
             router.replace(role === "admin" ? "/admin" : "/shop");
             router.refresh();
         } catch (err: unknown) {
+            // Fallback error handling for unexpected cases
             const message = err instanceof Error ? err.message : "Sign in failed";
             setErrorMsg(message);
         } finally {
+            // Always reset loading state
             setLoading(false);
         }
     }
 
     return (
+        // Page wrapper with vertical spacing
         <div className="py-10">
             <Container>
                 <div className="flex items-end justify-between">

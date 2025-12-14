@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/Card";
 
 export default function ContactPage() {
     return (
+        // Page wrapper with vertical spacing
         <div className="py-10">
             <Container>
                 <p className="text-xs uppercase tracking-[0.22em] text-ink-500">Contact</p>

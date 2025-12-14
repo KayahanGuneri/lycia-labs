@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/providers/AuthProvider";
 
 export default function AccountPage() {
+    // Read current auth state from context
     const { user, role, loading } = useAuth();
 
     return (
+        // Page wrapper with vertical spacing
         <div className="py-10">
             <Container>
                 <p className="text-xs uppercase tracking-[0.22em] text-ink-500">Account</p>
